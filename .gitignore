@@ -11,3 +11,4 @@ web/dist/
 transcripts/
 sessions/*.json
 !sessions/example.json
+.fly-admin-token

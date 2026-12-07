@@ -19,7 +19,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src ./src
 COPY interviewer ./interviewer
 COPY reviewer ./reviewer
-COPY programs ./programs
 COPY docker-entrypoint.sh ./
 RUN chmod +x /app/docker-entrypoint.sh
 

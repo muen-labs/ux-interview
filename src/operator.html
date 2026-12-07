@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>New interview session</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#faf8f5; color:#1c1917;
+    font-family: -apple-system, "Hiragino Sans", system-ui, sans-serif; font-size:15px; line-height:1.6; }
+  main { max-width: 460px; margin: 0 auto; padding: 40px 20px 80px; }
+  .eyebrow { font-family: ui-monospace, monospace; font-size:10px; letter-spacing:.12em; color:#78716c; margin:0 0 18px; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  .note { color:#78716c; font-size:13px; margin:0 0 24px; }
+  code { font-family: ui-monospace, monospace; font-size:12px; }
+  label { display:block; margin:0 0 14px; font-size:13px; color:#44403c; }
+  input[type=text], input[type=password] { display:block; width:100%; margin-top:5px; padding:9px 11px;
+    border:1px solid #e7e5e4; border-radius:9px; background:#fff; font:inherit; font-size:14px; }
+  input:focus { outline:2px solid #a8a29e; outline-offset:1px; }
+  .check { display:flex; gap:8px; align-items:center; }
+  .check input { margin:0; }
+  button { font:inherit; border:0; border-radius:10px; padding:11px 16px; background:#292524; color:#fafaf9; cursor:pointer; }
+  button:hover { background:#44403c; }
+  #f button[type=submit] { width:100%; margin-top:8px; }
+  #out { margin-top:26px; padding:16px; border:1px solid #e7e5e4; border-radius:12px; background:#fff; }
+  #out .ok { margin:0 0 8px; font-weight:600; }
+  #link { margin-bottom:10px; font-family: ui-monospace, monospace; }
+  .err { margin-top:16px; color:#b91c1c; font-size:13.5px; min-height:1.2em; }
+  .foot { margin-top:36px; font-size:12px; color:#a8a29e; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">MUEN · UX INTERVIEW</p>
+  <h1>New session</h1>
+  <p class="note">Operator only. The admin token is the one <code>deploy.sh</code> printed; it stays in this browser's storage.</p>
+
+  <form id="f">
+    <label>Admin token
+      <input id="token" type="password" autocomplete="off" required>
+    </label>
+    <label>Session id
+      <input id="sid" type="text" required placeholder="miho-2026-12-08">
+    </label>
+    <label>Name she sees
+      <input id="display" type="text" value="田中さん" required>
+    </label>
+    <label>Role
+      <input id="role" type="text" value="デザイナー">
+    </label>
+    <label>Organisation
+      <input id="org" type="text" value="">
+    </label>
+    <label>Language
+      <input id="lang" type="text" value="ja">
+    </label>
+    <label class="check">
+      <input id="english" type="checkbox">
+      <span>Show the English gloss on her page</span>
+    </label>
+    <button type="submit">Create link</button>
+  </form>
+
+  <div id="out" hidden>
+    <p class="ok">Link created</p>
+    <input id="link" type="text" readonly>
+    <button id="copy" type="button">Copy</button>
+  </div>
+
+  <p id="err" class="err" role="status"></p>
+  <p class="foot">The link is the only credential. Anyone holding it can answer as this subject, so send it to one person.</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const saved = localStorage.getItem('ux-admin');
+if (saved) $('token').value = saved;
+
+function slug(value) {
+  return (value || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+$('f').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('err').textContent = '';
+  const token = $('token').value.trim();
+  localStorage.setItem('ux-admin', token);
+  const sid = slug($('sid').value) || 'session-' + Date.now();
+  const body = {
+    session_id: sid,
+    subject: {
+      id: sid,
+      display_jp: $('display').value.trim(),
+      role_jp: $('role').value.trim(),
+      org_jp: $('org').value.trim(),
+      language: $('lang').value.trim() || 'ja',
+      english: $('english').checked,
+    },
+  };
+  try {
+    const res = await fetch('/api/sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(res.status === 403 ? 'wrong admin token'
+        : res.status === 409 ? 'that session id already exists'
+        : (data.error || 'HTTP ' + res.status));
+    }
+    $('link').value = location.origin + data.path;
+    $('out').hidden = false;
+    $('link').select();
+  } catch (err) {
+    $('err').textContent = 'Could not create: ' + err.message;
+  }
+});
+
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('link').value);
+    $('copy').textContent = 'Copied';
+    setTimeout(() => { $('copy').textContent = 'Copy'; }, 1800);
+  } catch {
+    $('link').select();
+  }
+});
+</script>
+</body>
+</html>

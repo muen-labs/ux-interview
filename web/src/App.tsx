@@ -37,8 +37,12 @@ export default function App() {
 
   if (!token) {
     return (
-      <div className="grid min-h-dvh place-items-center p-8 text-center text-sm text-muted-foreground">
-        このリンクは使えません。
+      <div className="grid min-h-dvh place-items-center p-8 text-center text-sm leading-relaxed text-muted-foreground">
+        <p>
+          リンクが正しくありません。
+          <br />
+          送られてきたリンクを、そのまま開いてください。
+        </p>
       </div>
     )
   }

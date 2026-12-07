@@ -35,6 +35,10 @@ EXPLAINER = ROOT / "interviewer" / "explainer.md"
 # server serves it; otherwise the dependency-free page.html still works, which is what a fresh
 # clone without node gets.
 DIST = ROOT / "web" / "dist"
+OPERATOR = Path(__file__).parent / "operator.html"
+
+BAD_LINK_JP = ("リンクが正しくありません。送られてきたリンクを、そのまま開いてください。"
+               "うまく開かないときは、送り主に知らせてください。")
 MIME = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
         ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png",
         ".json": "application/json", ".map": "application/json"}
@@ -245,11 +249,34 @@ class Handler(BaseHTTPRequestHandler):
             ctype = MIME.get(target.suffix, "application/octet-stream")
             return self._send(200, target.read_bytes(), ctype)
 
+        # The operator's door: mint a session without a shell.
+        if parts == ["new"]:
+            self._route = "operator"
+            return self._send(200, OPERATOR.read_text(), "text/html; charset=utf-8")
+
+        if parts == [""]:
+            self._route = "root"
+            html = ("<!doctype html><meta charset=utf-8><title>ux-interview</title>"
+                    "<body style=\"font-family:system-ui;padding:40px;max-width:36rem;margin:auto\">"
+                    "<h1 style=\"font-size:18px\">ux-interview</h1>"
+                    "<p style=\"color:#57534e\">A UX interview server. Subjects open the link they were sent. "
+                    "Operators create links at <a href=\"/new\">/new</a>.</p></body>")
+            return self._send(200, html, "text/html; charset=utf-8")
+
         if len(parts) == 2 and parts[0] == "s":
             self._route = "page"
             sid = find_session(parts[1])
             if not sid:
-                return self._send(404, "このリンクは使えません。", "text/plain; charset=utf-8")
+                # A placeholder in a message is the usual cause, so the copy says so.
+                html = ("<!doctype html><meta charset=utf-8><meta name=robots content=noindex>"
+                        "<title>リンクが正しくありません</title>"
+                        "<body style=\"font-family:-apple-system,'Hiragino Sans',system-ui;"
+                        "padding:48px 24px;max-width:32rem;margin:auto;line-height:1.8;color:#1c1917\">"
+                        "<p style=\"font-family:monospace;font-size:10px;letter-spacing:.12em;"
+                        "color:#78716c\">MUEN · UX INTERVIEW</p>"
+                        "<h1 style=\"font-size:18px\">リンクが正しくありません</h1>"
+                        "<p style=\"color:#44403c\">" + BAD_LINK_JP + "</p></body>")
+                return self._send(404, html, "text/html; charset=utf-8")
             return self._send(200, render_page(parts[1], load_cfg(sid)), "text/html; charset=utf-8")
         if len(parts) == 4 and parts[0] == "api" and parts[1] == "s" and parts[3] == "state":
             self._route = "state"
